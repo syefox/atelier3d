@@ -2,7 +2,9 @@ import type {
   BezelStyle,
   CameraPreset,
   CaseMaterial,
+  CaseSize,
   DialColor,
+  DialFinish,
   HandFinish,
   Lang,
   PricedKey,
@@ -13,6 +15,8 @@ export const DIRECTION: Record<Lang, "ltr" | "rtl"> = { en: "ltr", ar: "rtl" };
 
 type OptionLabels = {
   caseMaterial: Record<CaseMaterial, string>;
+  caseSize: Record<CaseSize, string>;
+  dialFinish: Record<DialFinish, string>;
   bezelStyle: Record<BezelStyle, string>;
   dialColor: Record<DialColor, string>;
   strapMaterial: Record<StrapMaterial, string>;
@@ -66,8 +70,10 @@ export const DICTIONARIES: Record<Lang, Dictionary> = {
     tabs: { case: "Case", bezel: "Bezel", dial: "Dial", strap: "Strap", engraving: "Engraving" },
     sections: {
       caseMaterial: "Case",
+      caseSize: "Case size",
       bezelStyle: "Bezel",
       dialColor: "Dial",
+      dialFinish: "Dial finish",
       strapMaterial: "Strap",
       handFinish: "Hands",
       engraving: "Engraving",
@@ -80,14 +86,20 @@ export const DICTIONARIES: Record<Lang, Dictionary> = {
         "18k-rose-gold": "18k Rose Gold",
         platinum: "Platinum",
         "matte-titanium": "Matte Titanium",
+        "black-ceramic": "Black Ceramic",
       },
+      caseSize: { "38mm": "38 mm", "41mm": "41 mm", "44mm": "44 mm" },
+      dialFinish: { sunburst: "Sunburst", "clous-de-paris": "Clous de Paris", "grand-feu-enamel": "Grand Feu Enamel" },
       bezelStyle: {
         "smooth-polished": "Smooth Polished",
         "tachymeter-ceramic": "Tachymeter Ceramic",
         "fluted-gold": "Fluted Gold",
+        "gem-set": "Diamond Set",
       },
       dialColor: {
         "obsidian-black": "Obsidian Black",
+        "salmon-pink": "Salmon",
+        "slate-grey": "Slate Grey",
         "midnight-blue": "Midnight Blue",
         "emerald-green": "Emerald Green",
         "champagne-silver": "Champagne Silver",
@@ -98,6 +110,7 @@ export const DICTIONARIES: Record<Lang, Dictionary> = {
         "alligator-espresso": "Espresso Alligator",
         "oyster-metal": "Three-Link Bracelet",
         "fluoro-rubber": "Fluoro Rubber",
+        "suede-taupe": "Taupe Suede",
       },
       handFinish: { rhodium: "Rhodium", "gold-plated": "Gold Plated", "blued-steel": "Blued Steel" },
       cameraPreset: { hero: "Hero", "dial-macro": "Dial Macro", "side-profile": "Profile", clasp: "Clasp" },
@@ -149,8 +162,10 @@ export const DICTIONARIES: Record<Lang, Dictionary> = {
     tabs: { case: "العلبة", bezel: "الإطار", dial: "المينا", strap: "السوار", engraving: "النقش" },
     sections: {
       caseMaterial: "العلبة",
+      caseSize: "مقاس العلبة",
       bezelStyle: "الإطار",
       dialColor: "المينا",
+      dialFinish: "تشطيب المينا",
       strapMaterial: "السوار",
       handFinish: "العقارب",
       engraving: "النقش",
@@ -163,14 +178,20 @@ export const DICTIONARIES: Record<Lang, Dictionary> = {
         "18k-rose-gold": "ذهب وردي عيار 18",
         platinum: "بلاتين",
         "matte-titanium": "تيتانيوم مطفأ",
+        "black-ceramic": "سيراميك أسود",
       },
+      caseSize: { "38mm": "38 ملم", "41mm": "41 ملم", "44mm": "44 ملم" },
+      dialFinish: { sunburst: "أشعة الشمس", "clous-de-paris": "مسامير باريس", "grand-feu-enamel": "مينا مزججة بالنار" },
       bezelStyle: {
         "smooth-polished": "أملس لامع",
         "tachymeter-ceramic": "سيراميك بمقياس سرعة",
         "fluted-gold": "ذهب مضلّع",
+        "gem-set": "مرصع بالألماس",
       },
       dialColor: {
         "obsidian-black": "أسود أوبسيديان",
+        "salmon-pink": "سلموني",
+        "slate-grey": "رمادي أردوازي",
         "midnight-blue": "أزرق ليلي",
         "emerald-green": "أخضر زمردي",
         "champagne-silver": "فضي شمبانيا",
@@ -181,6 +202,7 @@ export const DICTIONARIES: Record<Lang, Dictionary> = {
         "alligator-espresso": "جلد تمساح بني",
         "oyster-metal": "سوار معدني ثلاثي الحلقات",
         "fluoro-rubber": "مطاط فلوري",
+        "suede-taupe": "شمواه رمادي بني",
       },
       handFinish: { rhodium: "روديوم", "gold-plated": "مطلية بالذهب", "blued-steel": "فولاذ مزرّق" },
       cameraPreset: { hero: "رئيسي", "dial-macro": "المينا عن قرب", "side-profile": "جانبي", clasp: "المشبك" },
@@ -243,5 +265,5 @@ export function formatUSD(value: number, lang: Lang): string {
 
 export function formatDelta(value: number, lang: Lang, includedLabel: string): string {
   if (value === 0) return includedLabel;
-  return `+${formatUSD(value, lang)}`;
+  return value > 0 ? `+${formatUSD(value, lang)}` : `−${formatUSD(-value, lang)}`;
 }

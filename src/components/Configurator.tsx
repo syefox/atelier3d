@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import {
+  CAMERA_PRESETS,
   applyPatch,
   calculatePrice,
   encodeConfigToSearchParams,
@@ -17,6 +18,8 @@ import { TelemetryBadge } from "./TelemetryBadge";
 import { AiCommandBar } from "./ui/AiCommandBar";
 import { CameraPresetBar } from "./ui/CameraPresetBar";
 import { LanguageToggle } from "./ui/LanguageToggle";
+import { ProductSwitcher } from "./ui/ProductSwitcher";
+import { rt } from "@/lib/ring-i18n";
 import { StudioPanel } from "./ui/StudioPanel";
 import { Toast, type ToastMessage } from "./ui/Toast";
 
@@ -125,13 +128,20 @@ export function Configurator({ initialConfig }: ConfiguratorProps) {
             </h1>
             <p className="mt-1 text-[11px] tracking-[0.2em] text-champagne-200/60 uppercase">{dict.brandTagline}</p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <ProductSwitcher current="watch" lang={config.lang} labels={rt(config.lang).products} />
             <LanguageToggle lang={config.lang} onToggle={() => apply({ lang: config.lang === "en" ? "ar" : "en" })} dict={dict} />
           </div>
         </header>
 
         <div className="flex justify-center px-4">
-          <CameraPresetBar value={config.cameraPreset} onSelect={selectPreset} dict={dict} />
+          <CameraPresetBar
+            value={config.cameraPreset}
+            presets={CAMERA_PRESETS}
+            labels={dict.options.cameraPreset}
+            label={dict.camera}
+            onSelect={selectPreset}
+          />
         </div>
 
         <div className="flex-1" />

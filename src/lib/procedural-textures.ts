@@ -183,6 +183,22 @@ export function createSunburstNormal(size = 512, bins = 1440): THREE.CanvasTextu
   return heightToNormalTexture(height, size, size, 1, false);
 }
 
+/** Clous de Paris: hobnail pyramids on a 45° grid (planar UV disc). */
+export function createClousDeParisNormal(size = 512, cells = 44): THREE.CanvasTexture {
+  const height = new Float32Array(size * size);
+  const k = Math.SQRT1_2;
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const u = ((x + y) * k * cells) / size;
+      const v = ((x - y) * k * cells) / size;
+      const fu = u - Math.floor(u) - 0.5;
+      const fv = v - Math.floor(v) - 0.5;
+      height[y * size + x] = 1 - 2 * Math.max(Math.abs(fu), Math.abs(fv));
+    }
+  }
+  return heightToNormalTexture(height, size, size, 2.2, false);
+}
+
 /** Guilloché "azurage": concentric engine-turned rings for the subdials. */
 export function createGuillocheNormal(size = 256, rings = 22): THREE.CanvasTexture {
   const height = new Float32Array(size * size);

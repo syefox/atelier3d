@@ -1,8 +1,8 @@
 # atelier3d
 
-**A procedural 3D luxury chronograph configurator** built with Next.js 15, React 19, React Three Fiber and Zod. It has deterministic URL state, real-device WebGL telemetry, a bilingual (English/Arabic, LTR/RTL) studio UI, and a schema-validated AI copilot.
+**A procedural 3D luxury chronograph and fine-jewellery ring configurator** built with Next.js 15, React 19, React Three Fiber and Zod. It has deterministic URL state, real-device WebGL telemetry, a bilingual (English/Arabic, LTR/RTL) studio UI, and a schema-validated AI copilot.
 
-Every part of the watch is generated in code: the lathed case, the fluted or tachymeter bezel, a sunburst dial with guilloché subdials, instanced indices, a sapphire crystal, instanced lugs and articulated bracelet links, the crown and the pushers. Textures come from seeded canvas generators. **The app makes no 3D asset requests**, so nothing can 404 and startup does not wait on downloads.
+Every part of the watch is generated in code: the lathed case, the fluted or tachymeter bezel, a sunburst dial with guilloché subdials, instanced indices, a sapphire crystal, instanced lugs and articulated bracelet links, the crown and the pushers. The ring studio at `/ring` works the same way: a revolved band profile, faceted lathe stones, instanced prongs, halo and pavé melee. Textures come from seeded canvas generators. **The app makes no 3D asset requests**, so nothing can 404 and startup does not wait on downloads.
 
 > The watch design, wordmark and emblem are original to this project and do not reproduce any real brand.
 
@@ -12,13 +12,14 @@ Every part of the watch is generated in code: the lathed case, the fluted or tac
 
 | Area | What you get |
 | --- | --- |
-| **Configurator** | Case (5 metals), bezel (3), dial (5), strap/bracelet (4), hands (3) and engraving (16 chars). The live itemized USD price comes from one pure `calculatePrice()` |
+| **Watch** | Case (6 materials incl. black ceramic), case size (38/41/44 mm), bezel (4 incl. gem-set), dial colour (7), dial finish (sunburst, clous de Paris, grand feu enamel), strap/bracelet (5), hands (3) and engraving (16 chars). The live itemized USD price comes from one pure `calculatePrice()` |
+| **Ring** (`/ring`) | Metal (4), setting (solitaire, halo, three-stone, bezel), center stone (diamond, sapphire, emerald, ruby), cut (round, oval, princess, emerald), carat (0.5–2.0), band (dome, knife-edge, flat, pavé), US size 4–11 and inner-band engraving. Stone price scales with carat^1.6 |
 | **3D** | Damped PBR transitions in `useFrame` (no React re-renders), damped camera presets (hero, dial macro, profile, clasp) that yield instantly to user drags, Lightformer studio environment, contact shadows, physical sapphire transmission on desktop |
 | **Interaction** | Click the upper pusher to start or stop the chronograph and the lower one to reset it. Hands sweep at 8 beats/s, like a 28,800 vph movement |
 | **URL state** | Every change goes through `history.replaceState`. Share copies the canonical link. Tampered params fall back per field and never crash |
 | **i18n** | EN and AR with full `dir` switching. Logical CSS properties mirror the layout, and the 3D world never flips |
 | **Telemetry HUD** | Rolling FPS, draw calls, triangles (all passes), scene-ready time, DPR and viewport tier |
-| **AI copilot** (Phase 2) | `POST /api/configure` takes English or Arabic prompts and returns a Zod-validated `Partial<WatchConfig>` with a server-enforced budget. It works offline through a deterministic parser |
+| **AI copilot** (Phase 2) | `POST /api/configure` takes English or Arabic prompts and returns a Zod-validated `Partial<WatchConfig>` (or `Partial<RingConfig>` with `"product": "ring"`) with a server-enforced budget. It works offline through a deterministic parser |
 | **Engineering** | Strict TypeScript, Vitest + Testing Library, GitHub Actions CI, [`DECISIONS.md`](./DECISIONS.md) |
 
 ## Architecture
@@ -60,11 +61,13 @@ Every part of the watch is generated in code: the lathed case, the fluted or tac
 
 ```
 src/
-  app/                  Next.js App Router (page, layout, /api/configure)
+  app/                  Next.js App Router (watch page, /ring, layout, /api/configure)
   components/
-    canvas/             R3F scene, model sub-components, materials, hooks
+    canvas/             StudioStage (shared camera/lights/framing), watch scene + model, materials
+    canvas/ring/        Ring scene + model
     ui/                 Studio panel, options, price, engraving, toast, AI bar
-    Configurator.tsx    State owner, URL sync, layout
+    Configurator.tsx    Watch state owner, URL sync, layout
+    RingConfigurator.tsx  Ring state owner (shared studio hooks)
     TelemetryBadge.tsx  In-canvas probe + DOM HUD
   lib/                  Schema, pricing, i18n, geometry, textures, AI parser
   __tests__/            Vitest suites
@@ -116,12 +119,23 @@ Copy `.env.example` to `.env.local`. With no key, the copilot uses the offline b
 
 The pipeline is prompt → LLM (strict JSON schema) **or** the offline rule parser → `WatchConfigPatchSchema` validation → deterministic `enforceBudget` (keys you asked for are locked, and the fewest other fields are downgraded) → a diff against `currentConfig`. The explanation is returned in the prompt's language. Invalid bodies get a 400 with Zod issues, and bodies over 8 KB get a 413. The client validates the patch again before applying it.
 
+For the ring, send `"product": "ring"` with a `RingConfig` as `currentConfig`. The same pipeline runs with `RingConfigPatchSchema`, a ring parser (it knows that the diamonds in "a diamond halo" are accents, not the center stone, and that "emerald cut" is a shape) and a budget search over metal, setting, stone, cut, carat and band:
+
+```jsonc
+{ "product": "ring", "prompt": "1.5 ct oval sapphire with a diamond halo in white gold under $12,000", "currentConfig": { "metal": "platinum", "...": "..." } }
+// → patch { metal: "18k-white-gold", setting: "halo", stone: "sapphire", shape: "oval", carat: "1.5" }, total $7,270
+```
+
 Arabic works offline too. `خلي الساعة ذهب وردي ومينا أخضر وبحد أقصى 6500 دولار` gives rose gold, an emerald dial and a strap swap to stay under $6,500, with the explanation in Arabic.
 
 ## URL format
 
 ```
 /?case=18k-rose-gold&bezel=smooth-polished&dial=emerald-green&strap=alligator-black&hands=rhodium&engr=FOR+ADAM&cam=hero&lang=ar
+```
+
+```
+/ring?metal=18k-rose-gold&setting=halo&stone=diamond&shape=oval&ct=1.5&band=pave&size=6.5&engr=Always&cam=hero&lang=en
 ```
 
 Every key is written in a fixed order, which makes links deterministic. Invalid values fall back to the default for that field only.

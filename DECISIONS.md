@@ -1,6 +1,6 @@
 # Architectural decisions
 
-Seven tradeoffs that shape `atelier3d`. Each entry records the context, what we chose, what we gave up, and how to revisit it.
+Eight tradeoffs that shape `atelier3d`. Each entry records the context, what we chose, what we gave up, and how to revisit it.
 
 ---
 
@@ -89,3 +89,14 @@ Seven tradeoffs that shape `atelier3d`. Each entry records the context, what we 
 **Gains.** Real-device numbers anyone can read off a phone in a meeting, a regression signal for draw calls and triangles when geometry changes, and the data source for the README benchmark table.
 
 **Costs.** The probe costs a few microseconds per frame. Numbers depend on thermal state and background tabs, so they are indicative rather than lab-grade. Lighthouse is still used for load metrics. This complements it rather than replacing it.
+
+## 8. One shared studio stage for two products vs. a generic "product" abstraction
+
+**Context.** Adding a ring next to the watch could go two ways: a generic product engine (one schema format, one generic configurator component, a plugin per product), or two concrete products that share only the parts that are truly the same.
+
+**Decision.** The product-agnostic parts were extracted and the rest stays concrete. `StudioStage` owns the camera rig, `setViewOffset` framing, lights, shadows and post-processing. `studio-hooks` owns URL sync, panel insets, toasts and share. `searchBudget` and `explainChanges` are generic over a config type. Each product keeps its own Zod schema, pricing function, URL keys, geometry, parser and panel. `/api/configure` picks the product from an optional `product` field, so existing watch clients don't change.
+
+**Gains.** Both products follow the same contract (Zod defaults, pure pricing, per-field URL fallback, strict AI patches, locked budget keys), and each one can still model its own domain. Ring stone prices scale with carat^1.6 and the ring parser handles accent gems. Neither of those fits a generic table.
+
+**Costs.** There is some parallel code: two schemas, two panels and two parsers. A third product would be the time to revisit a declarative product definition.
+

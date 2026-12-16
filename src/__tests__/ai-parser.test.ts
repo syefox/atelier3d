@@ -110,7 +110,7 @@ describe("enforceBudget", () => {
     expect(result.matchedBudget).toBe(false);
     expect(result.config.caseMaterial).toBe("platinum");
     // every unlocked field at its cheapest
-    expect(result.total).toBe(calculatePrice({ ...base, caseMaterial: "platinum", bezelStyle: "smooth-polished", strapMaterial: "fluoro-rubber" }).total);
+    expect(result.total).toBe(calculatePrice({ ...base, caseMaterial: "platinum", caseSize: "38mm", bezelStyle: "smooth-polished", strapMaterial: "fluoro-rubber" }).total);
   });
 
   it("is deterministic", () => {

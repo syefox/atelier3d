@@ -16,20 +16,26 @@ export const CASE_MATERIALS = [
   "18k-rose-gold",
   "platinum",
   "matte-titanium",
+  "black-ceramic",
 ] as const;
-export const BEZEL_STYLES = ["smooth-polished", "tachymeter-ceramic", "fluted-gold"] as const;
+export const BEZEL_STYLES = ["smooth-polished", "tachymeter-ceramic", "fluted-gold", "gem-set"] as const;
 export const DIAL_COLORS = [
   "obsidian-black",
   "midnight-blue",
   "emerald-green",
   "champagne-silver",
   "arctic-white",
+  "salmon-pink",
+  "slate-grey",
 ] as const;
+export const DIAL_FINISHES = ["sunburst", "clous-de-paris", "grand-feu-enamel"] as const;
+export const CASE_SIZES = ["38mm", "41mm", "44mm"] as const;
 export const STRAP_MATERIALS = [
   "alligator-black",
   "alligator-espresso",
   "oyster-metal",
   "fluoro-rubber",
+  "suede-taupe",
 ] as const;
 export const HAND_FINISHES = ["rhodium", "gold-plated", "blued-steel"] as const;
 export const CAMERA_PRESETS = ["hero", "dial-macro", "side-profile", "clasp"] as const;
@@ -41,6 +47,8 @@ export const ENGRAVING_PATTERN = /^[A-Za-z0-9 ]*$/;
 export const CaseMaterialSchema = z.enum(CASE_MATERIALS);
 export const BezelStyleSchema = z.enum(BEZEL_STYLES);
 export const DialColorSchema = z.enum(DIAL_COLORS);
+export const DialFinishSchema = z.enum(DIAL_FINISHES);
+export const CaseSizeSchema = z.enum(CASE_SIZES);
 export const StrapMaterialSchema = z.enum(STRAP_MATERIALS);
 export const HandFinishSchema = z.enum(HAND_FINISHES);
 export const CameraPresetSchema = z.enum(CAMERA_PRESETS);
@@ -53,6 +61,8 @@ export const EngravingSchema = z
 export type CaseMaterial = z.infer<typeof CaseMaterialSchema>;
 export type BezelStyle = z.infer<typeof BezelStyleSchema>;
 export type DialColor = z.infer<typeof DialColorSchema>;
+export type DialFinish = z.infer<typeof DialFinishSchema>;
+export type CaseSize = z.infer<typeof CaseSizeSchema>;
 export type StrapMaterial = z.infer<typeof StrapMaterialSchema>;
 export type HandFinish = z.infer<typeof HandFinishSchema>;
 export type CameraPreset = z.infer<typeof CameraPresetSchema>;
@@ -60,8 +70,10 @@ export type Lang = z.infer<typeof LangSchema>;
 
 export const DEFAULT_WATCH_CONFIG = Object.freeze({
   caseMaterial: "brushed-steel",
+  caseSize: "41mm",
   bezelStyle: "tachymeter-ceramic",
   dialColor: "obsidian-black",
+  dialFinish: "sunburst",
   strapMaterial: "alligator-black",
   handFinish: "rhodium",
   engraving: "",
@@ -69,8 +81,10 @@ export const DEFAULT_WATCH_CONFIG = Object.freeze({
   lang: "en",
 } as const satisfies {
   caseMaterial: CaseMaterial;
+  caseSize: CaseSize;
   bezelStyle: BezelStyle;
   dialColor: DialColor;
+  dialFinish: DialFinish;
   strapMaterial: StrapMaterial;
   handFinish: HandFinish;
   engraving: string;
@@ -82,8 +96,10 @@ export const DEFAULT_WATCH_CONFIG = Object.freeze({
 export const WatchConfigSchema = z
   .object({
     caseMaterial: CaseMaterialSchema.default(DEFAULT_WATCH_CONFIG.caseMaterial),
+    caseSize: CaseSizeSchema.default(DEFAULT_WATCH_CONFIG.caseSize),
     bezelStyle: BezelStyleSchema.default(DEFAULT_WATCH_CONFIG.bezelStyle),
     dialColor: DialColorSchema.default(DEFAULT_WATCH_CONFIG.dialColor),
+    dialFinish: DialFinishSchema.default(DEFAULT_WATCH_CONFIG.dialFinish),
     strapMaterial: StrapMaterialSchema.default(DEFAULT_WATCH_CONFIG.strapMaterial),
     handFinish: HandFinishSchema.default(DEFAULT_WATCH_CONFIG.handFinish),
     engraving: EngravingSchema.default(DEFAULT_WATCH_CONFIG.engraving),
@@ -101,8 +117,10 @@ export type WatchConfig = z.infer<typeof WatchConfigSchema>;
 export const WatchConfigPatchSchema = z
   .object({
     caseMaterial: CaseMaterialSchema,
+    caseSize: CaseSizeSchema,
     bezelStyle: BezelStyleSchema,
     dialColor: DialColorSchema,
+    dialFinish: DialFinishSchema,
     strapMaterial: StrapMaterialSchema,
     handFinish: HandFinishSchema,
     engraving: EngravingSchema,
@@ -116,8 +134,10 @@ export type WatchConfigPatch = z.infer<typeof WatchConfigPatchSchema>;
 
 export const CONFIG_KEYS = [
   "caseMaterial",
+  "caseSize",
   "bezelStyle",
   "dialColor",
+  "dialFinish",
   "strapMaterial",
   "handFinish",
   "engraving",
@@ -155,11 +175,18 @@ export const PRICE_TABLE = {
     "18k-yellow-gold": 2400,
     "18k-rose-gold": 2600,
     platinum: 4800,
+    "black-ceramic": 1100,
+  },
+  caseSize: {
+    "38mm": -150,
+    "41mm": 0,
+    "44mm": 250,
   },
   bezelStyle: {
     "smooth-polished": 0,
     "tachymeter-ceramic": 650,
     "fluted-gold": 1200,
+    "gem-set": 4500,
   },
   dialColor: {
     "obsidian-black": 0,
@@ -167,12 +194,20 @@ export const PRICE_TABLE = {
     "midnight-blue": 180,
     "champagne-silver": 220,
     "emerald-green": 250,
+    "salmon-pink": 300,
+    "slate-grey": 150,
+  },
+  dialFinish: {
+    sunburst: 0,
+    "clous-de-paris": 350,
+    "grand-feu-enamel": 600,
   },
   strapMaterial: {
     "fluoro-rubber": 0,
     "alligator-black": 450,
     "alligator-espresso": 450,
     "oyster-metal": 900,
+    "suede-taupe": 380,
   },
   handFinish: {
     rhodium: 0,
@@ -181,8 +216,10 @@ export const PRICE_TABLE = {
   },
 } as const satisfies {
   caseMaterial: Record<CaseMaterial, number>;
+  caseSize: Record<CaseSize, number>;
   bezelStyle: Record<BezelStyle, number>;
   dialColor: Record<DialColor, number>;
+  dialFinish: Record<DialFinish, number>;
   strapMaterial: Record<StrapMaterial, number>;
   handFinish: Record<HandFinish, number>;
 };
@@ -191,8 +228,10 @@ export type PricedKey = keyof typeof PRICE_TABLE | "engraving";
 
 export const PRICED_KEYS = [
   "caseMaterial",
+  "caseSize",
   "bezelStyle",
   "dialColor",
+  "dialFinish",
   "strapMaterial",
   "handFinish",
 ] as const satisfies ReadonlyArray<keyof typeof PRICE_TABLE>;
@@ -213,6 +252,8 @@ export interface PriceBreakdown {
 
 const KEY_LABELS: Record<PricedKey, string> = {
   caseMaterial: "Case",
+  caseSize: "Case size",
+  dialFinish: "Dial finish",
   bezelStyle: "Bezel",
   dialColor: "Dial",
   strapMaterial: "Strap",
@@ -262,8 +303,10 @@ export function calculatePrice(config: WatchConfig): PriceBreakdown {
 /** Short, stable query keys. Order here is the serialization order (deterministic URLs). */
 export const URL_KEYS = {
   caseMaterial: "case",
+  caseSize: "size",
   bezelStyle: "bezel",
   dialColor: "dial",
+  dialFinish: "finish",
   strapMaterial: "strap",
   handFinish: "hands",
   engraving: "engr",

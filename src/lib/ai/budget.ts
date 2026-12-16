@@ -1,7 +1,9 @@
 import {
   BEZEL_STYLES,
   CASE_MATERIALS,
+  CASE_SIZES,
   DIAL_COLORS,
+  DIAL_FINISHES,
   HAND_FINISHES,
   PRICED_KEYS,
   STRAP_MATERIALS,
@@ -16,8 +18,10 @@ type PricedKey = (typeof PRICED_KEYS)[number];
 
 const OPTIONS: { [K in PricedKey]: readonly WatchConfig[K][] } = {
   caseMaterial: CASE_MATERIALS,
+  caseSize: CASE_SIZES,
   bezelStyle: BEZEL_STYLES,
   dialColor: DIAL_COLORS,
+  dialFinish: DIAL_FINISHES,
   strapMaterial: STRAP_MATERIALS,
   handFinish: HAND_FINISHES,
 };
@@ -49,65 +53,59 @@ export function parseBudget(prompt: string): number | null {
   return null;
 }
 
-export interface BudgetResult {
-  config: WatchConfig;
+export interface BudgetResult<C = WatchConfig, K extends string = PricedKey> {
+  config: C;
   total: number;
   matchedBudget: boolean;
   /** Priced keys changed beyond what the user explicitly asked for. */
-  adjustedKeys: PricedKey[];
+  adjustedKeys: K[];
 }
 
 /**
- * Deterministically enforces a budget. Keys the user explicitly asked for are locked. Every
- * combination of the remaining priced options is evaluated (≤ 900), and we pick the one that:
+ * Product-agnostic budget search. Keys the user explicitly asked for are locked. Every
+ * combination of the remaining priced options is evaluated (a few thousand at most), and we
+ * pick the one that:
  *   1. fits the budget,
  *   2. changes the fewest unlocked fields,
  *   3. keeps the highest total (least downgrade),
  *   4. tie-breaks by declaration order (stable).
  * If nothing fits, we return the cheapest combination and `matchedBudget: false`.
  */
-export function enforceBudget(
-  current: WatchConfig,
-  patch: WatchConfigPatch,
+export function searchBudget<C extends Record<string, unknown>, K extends keyof C & string>(
+  requested: C,
+  options: { readonly [P in K]: readonly C[P][] },
+  pricedKeys: readonly K[],
+  price: (config: C) => number,
   budget: number | null,
-  lockedKeys: ReadonlyArray<keyof WatchConfig> = Object.keys(patch) as Array<keyof WatchConfig>,
-): BudgetResult {
-  const requested = applyPatch(current, patch);
-  const requestedTotal = calculatePrice(requested).total;
+  lockedKeys: ReadonlyArray<string>,
+): BudgetResult<C, K> {
+  const requestedTotal = price(requested);
   if (budget === null || requestedTotal <= budget) {
     return { config: requested, total: requestedTotal, matchedBudget: true, adjustedKeys: [] };
   }
 
-  const free = PRICED_KEYS.filter((k) => !lockedKeys.includes(k));
-  let best: { config: WatchConfig; total: number; changes: number } | null = null;
-  let cheapest: { config: WatchConfig; total: number; changes: number } | null = null;
+  const free = pricedKeys.filter((k) => !lockedKeys.includes(k));
+  let best: { config: C; total: number; changes: number } | null = null;
+  let cheapest: { config: C; total: number; changes: number } | null = null;
 
-  const visit = (index: number, candidate: WatchConfig) => {
+  const visit = (index: number, candidate: C) => {
     if (index === free.length) {
-      const total = calculatePrice(candidate).total;
+      const total = price(candidate);
       const changes = free.filter((k) => candidate[k] !== requested[k]).length;
       if (!cheapest || total < cheapest.total || (total === cheapest.total && changes < cheapest.changes)) {
         cheapest = { config: candidate, total, changes };
       }
-      if (total <= budget) {
-        if (
-          !best ||
-          changes < best.changes ||
-          (changes === best.changes && total > best.total)
-        ) {
-          best = { config: candidate, total, changes };
-        }
+      if (total <= budget && (!best || changes < best.changes || (changes === best.changes && total > best.total))) {
+        best = { config: candidate, total, changes };
       }
       return;
     }
     const key = free[index]!;
-    for (const value of OPTIONS[key]) {
-      visit(index + 1, { ...candidate, [key]: value });
-    }
+    for (const value of options[key]) visit(index + 1, { ...candidate, [key]: value });
   };
   visit(0, requested);
 
-  const chosen = (best ?? cheapest)! as { config: WatchConfig; total: number };
+  const chosen = (best ?? cheapest)! as { config: C; total: number };
   return {
     config: chosen.config,
     total: chosen.total,
@@ -116,11 +114,29 @@ export function enforceBudget(
   };
 }
 
+/** Watch budget enforcement (see searchBudget). */
+export function enforceBudget(
+  current: WatchConfig,
+  patch: WatchConfigPatch,
+  budget: number | null,
+  lockedKeys: ReadonlyArray<keyof WatchConfig> = Object.keys(patch) as Array<keyof WatchConfig>,
+): BudgetResult {
+  const requested = applyPatch(current, patch);
+  return searchBudget<WatchConfig, PricedKey>(
+    requested,
+    OPTIONS,
+    PRICED_KEYS,
+    (c) => calculatePrice(c).total,
+    budget,
+    lockedKeys,
+  );
+}
+
 /** Keys whose value differs between two configs, as a patch. */
-export function diffConfigs(from: WatchConfig, to: WatchConfig): WatchConfigPatch {
+export function diffConfigs<C extends Record<string, unknown> = WatchConfig, P = WatchConfigPatch>(from: C, to: C): P {
   const patch: Record<string, unknown> = {};
-  for (const key of Object.keys(to) as Array<keyof WatchConfig>) {
+  for (const key of Object.keys(to) as Array<keyof C & string>) {
     if (from[key] !== to[key]) patch[key] = to[key];
   }
-  return patch as WatchConfigPatch;
+  return patch as P;
 }

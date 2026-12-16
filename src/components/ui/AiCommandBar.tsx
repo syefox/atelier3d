@@ -2,7 +2,8 @@
 
 import { useCallback, useRef, useState } from "react";
 import { ArrowUp, CircleAlert, CircleCheck, LoaderCircle, Sparkles, X } from "lucide-react";
-import { WatchConfigPatchSchema, type Lang, type WatchConfig, type WatchConfigPatch } from "@/lib/config-schema";
+import type { z } from "zod";
+import { WatchConfigPatchSchema, type Lang } from "@/lib/config-schema";
 import type { Dictionary } from "@/lib/i18n";
 
 export const EXAMPLE_PROMPTS: ReadonlyArray<{ text: string; lang: Lang }> = [
@@ -20,15 +21,28 @@ interface CopilotReply {
   source: "llm" | "rules";
 }
 
-export interface AiCommandBarProps {
-  config: WatchConfig;
-  onApply: (patch: WatchConfigPatch) => void;
+export interface AiCommandBarProps<C, P> {
+  config: C;
+  onApply: (patch: P) => void;
   dict: Dictionary;
+  /** Which configurator the request targets (sent as `product`). */
+  product?: "watch" | "ring";
+  examples?: ReadonlyArray<{ text: string; lang: Lang }>;
+  /** Client-side re-validation schema for the returned patch. */
+  patchSchema?: z.ZodType<P>;
   /** Injected for tests; defaults to window.fetch. */
   fetchImpl?: typeof fetch;
 }
 
-export function AiCommandBar({ config, onApply, dict, fetchImpl }: AiCommandBarProps) {
+export function AiCommandBar<C, P = z.infer<typeof WatchConfigPatchSchema>>({
+  config,
+  onApply,
+  dict,
+  product = "watch",
+  examples = EXAMPLE_PROMPTS,
+  patchSchema,
+  fetchImpl,
+}: AiCommandBarProps<C, P>) {
   const [prompt, setPrompt] = useState("");
   const [loading, setLoading] = useState(false);
   const [reply, setReply] = useState<CopilotReply | null>(null);
@@ -49,13 +63,13 @@ export function AiCommandBar({ config, onApply, dict, fetchImpl }: AiCommandBarP
         const res = await (fetchImpl ?? fetch)("/api/configure", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ prompt: trimmed, currentConfig: config }),
+          body: JSON.stringify(product === "watch" ? { prompt: trimmed, currentConfig: config } : { product, prompt: trimmed, currentConfig: config }),
           signal: controller.signal,
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const json = (await res.json()) as CopilotReply & { patch: unknown };
         // Defense in depth: the client re-validates before touching scene state.
-        const patch = WatchConfigPatchSchema.parse(json.patch);
+        const patch = (patchSchema ?? (WatchConfigPatchSchema as unknown as z.ZodType<P>)).parse(json.patch);
         onApply(patch);
         setReply({
           explanation: json.explanation,
@@ -75,7 +89,7 @@ export function AiCommandBar({ config, onApply, dict, fetchImpl }: AiCommandBarP
         }
       }
     },
-    [config, dict.ai.error, fetchImpl, onApply],
+    [config, dict.ai.error, fetchImpl, onApply, patchSchema, product],
   );
 
   return (
@@ -155,7 +169,7 @@ export function AiCommandBar({ config, onApply, dict, fetchImpl }: AiCommandBarP
       </form>
 
       <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-thin" aria-label={dict.ai.examples}>
-        {EXAMPLE_PROMPTS.map((example) => (
+        {examples.map((example) => (
           <button
             key={example.text}
             type="button"

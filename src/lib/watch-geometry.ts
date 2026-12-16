@@ -454,3 +454,46 @@ export function computeBraceletLayout(curve: THREE.Curve<THREE.Vector3>, pitch =
 export function createUnitLinkGeometry(): THREE.BufferGeometry {
   return new RoundedBoxGeometry(1, 1, 1, 2, 0.18);
 }
+
+/* ------------------------------------------------------------------------------------------ */
+/* Gems                                                                                        */
+/* ------------------------------------------------------------------------------------------ */
+
+/**
+ * Round brilliant as a low-segment lathe (flat-shaded facets). Unit girdle radius,
+ * table up (+Y). Proportions follow a classic ideal cut: table 56%, crown 16%, pavilion 43%.
+ */
+export function createBrilliantGeometry(facets = 16): THREE.BufferGeometry {
+  const profile = [
+    new THREE.Vector2(0.0001, -0.86),
+    new THREE.Vector2(0.6, -0.36),
+    new THREE.Vector2(1, -0.02),
+    new THREE.Vector2(1, 0.02),
+    new THREE.Vector2(0.78, 0.12),
+    new THREE.Vector2(0.56, 0.2),
+    new THREE.Vector2(0.0001, 0.2),
+  ];
+  const geometry = new THREE.LatheGeometry(profile, facets);
+  const flat = geometry.toNonIndexed();
+  geometry.dispose();
+  flat.computeVertexNormals();
+  return flat;
+}
+
+/** Gem-set bezel: brilliants laid flat (table toward +Z) around the bezel top. */
+export function computeBezelGemMatrices(count = 40, radius = 0.93, size = 0.04, z = 0.285): THREE.Matrix4[] {
+  const out: THREE.Matrix4[] = [];
+  const tilt = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2);
+  for (let i = 0; i < count; i++) {
+    const a = (i / count) * Math.PI * 2;
+    const spin = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), a);
+    out.push(
+      new THREE.Matrix4().compose(
+        new THREE.Vector3(Math.cos(a) * radius, Math.sin(a) * radius, z),
+        spin.multiply(tilt),
+        new THREE.Vector3(size, size, size),
+      ),
+    );
+  }
+  return out;
+}

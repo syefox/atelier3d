@@ -4,6 +4,8 @@ import {
   type BezelStyle,
   type CameraPreset,
   type CaseMaterial,
+  type CaseSize,
+  type DialFinish,
   type DialColor,
   type HandFinish,
   type Lang,
@@ -52,6 +54,8 @@ const TERMS: Term[] = [
   { pattern: /(?:18\s*k(?:t|arat)?\s*)?(?:rose|pink|red)\s*gold|rose[\s-]*gold|ذهب(?:ي)? وردي|روز ?جولد|روز ?قولد/g, candidates: { case: "18k-rose-gold", hands: "gold-plated", bezel: "fluted-gold" }, fallback: "case" },
   { pattern: /(?:18\s*k(?:t|arat)?\s*)?yellow\s*gold|ذهب(?:ي)? اصفر/g, candidates: { case: "18k-yellow-gold", hands: "gold-plated", bezel: "fluted-gold" }, fallback: "case" },
   { pattern: /(?:18\s*k(?:t|arat)?\s*)?\bgold(?:en)?\b|gold[\s-]*plated|ذهبي|ذهب/g, candidates: { case: "18k-yellow-gold", hands: "gold-plated", bezel: "fluted-gold" }, fallback: "case" },
+  { pattern: /black[\s-]*ceramic|(?:ال)?سيراميك (?:ال)?(?:اسود|سودا)/g, candidates: { case: "black-ceramic", bezel: "tachymeter-ceramic" }, fallback: "case" },
+  { pattern: /gem[\s-]*set|diamonds?(?:[\s-]*set)?|gems?\b|jewel(?:led|ed)?|pave|مرصع|بالماس|الماس|ماس|احجار كريمه/g, candidates: { bezel: "gem-set" }, fallback: "bezel" },
   { pattern: /fluted|مضلع|مخدد|مسنن/g, candidates: { bezel: "fluted-gold" }, fallback: "bezel" },
   { pattern: /tachymet(?:er|re)|ceramic|سيراميك|تاكيميتر|مقياس سرعه/g, candidates: { bezel: "tachymeter-ceramic" }, fallback: "bezel" },
   { pattern: /smooth|plain|املس/g, candidates: { bezel: "smooth-polished" }, fallback: "bezel" },
@@ -64,6 +68,9 @@ const TERMS: Term[] = [
   { pattern: /obsidian|\bblack\b|اسود|سودا/g, candidates: { dial: "obsidian-black", strap: "alligator-black" }, fallback: "dial" },
   { pattern: /champagne|\bsilver\b|شمبانيا|شامبانيا|فضي|فضه/g, candidates: { dial: "champagne-silver", hands: "rhodium" }, fallback: "dial" },
   { pattern: /arctic|\bwhite\b|ivory|cream|ابيض|بيضا|عاجي/g, candidates: { dial: "arctic-white" }, fallback: "dial" },
+  { pattern: /salmon|\bpink\b|coral|سلموني|سالمون|وردي/g, candidates: { dial: "salmon-pink" }, fallback: "dial" },
+  { pattern: /slate|gr[ae]y|anthracite|gunmetal|رمادي|رصاصي|انثراسيت/g, candidates: { dial: "slate-grey" }, fallback: "dial" },
+  { pattern: /suede|nubuck|taupe|شامواه|سويد|نوبوك/g, candidates: { strap: "suede-taupe" }, fallback: "strap" },
   { pattern: /espresso|brown|chocolate|cognac|\btan\b|بني|قهوه|قهوي|اسبريسو/g, candidates: { strap: "brown" }, fallback: "strap" },
   { pattern: /alligator|croc(?:odile)?|leather|تمساح|جلد/g, candidates: { strap: "leather" }, fallback: "strap" },
   { pattern: /fluoro[\s-]*rubber|rubber|fkm|silicone|sport\s*strap|مطاط|كاوتشوك|ربر|سيليكون/g, candidates: { strap: "fluoro-rubber" }, fallback: "strap" },
@@ -76,6 +83,18 @@ const NOUNS: Noun[] = [
   { pattern: /\bdial\b|\bface\b|المينا|مينا|الميناء|ميناء|الوجه|وجه/g, component: "dial" },
   { pattern: /\bstrap\b|\bband\b|\bbracelet\b|السوار|سوار|الحزام|حزام|الاسوره|اسوره/g, component: "strap" },
   { pattern: /\bhands?\b|العقارب|عقارب|العقرب|عقرب/g, component: "hands" },
+];
+
+const FINISH_TERMS: Array<[RegExp, DialFinish]> = [
+  [/clous|hobnail|paris|pyramid|كلو دو باري|مسامير|هرمي/, "clous-de-paris"],
+  [/enamel|grand[\s-]*feu|ايناميل|مطلي بالمينا|ناري/, "grand-feu-enamel"],
+  [/sunburst|sun[\s-]*ray|radial|شمسي|اشعاع/, "sunburst"],
+];
+
+const SIZE_TERMS: Array<[RegExp, CaseSize]> = [
+  [/\b38\s*(?:mm|ملم|مم)|small(?:er)?\b|petite|compact|slim(?:mer)?|اصغر|صغير|صغيره/, "38mm"],
+  [/\b44\s*(?:mm|ملم|مم)|larg(?:e|er)\b|bigg?(?:er)?\b|oversized?|اكبر|كبير|كبيره/, "44mm"],
+  [/\b41\s*(?:mm|ملم|مم)|medium|standard size|regular size|متوسط|وسط/, "41mm"],
 ];
 
 const CAMERA_TERMS: Array<[RegExp, CameraPreset]> = [
@@ -203,10 +222,26 @@ export function parsePrompt(prompt: string): ParsedPrompt {
   if (hands) patch.handFinish = hands;
 
   const strapTerms = resolved.strap ?? [];
-  if (strapTerms.includes("fluoro-rubber")) patch.strapMaterial = "fluoro-rubber";
+  if (strapTerms.includes("suede-taupe")) patch.strapMaterial = "suede-taupe";
+  else if (strapTerms.includes("fluoro-rubber")) patch.strapMaterial = "fluoro-rubber";
   else if (strapTerms.includes("oyster-metal")) patch.strapMaterial = "oyster-metal";
   else if (strapTerms.includes("brown")) patch.strapMaterial = "alligator-espresso";
   else if (strapTerms.includes("leather") || strapTerms.includes("alligator-black")) patch.strapMaterial = "alligator-black";
+
+  for (const [pattern, finish] of FINISH_TERMS) {
+    if (pattern.test(text)) {
+      patch.dialFinish = finish;
+      break;
+    }
+  }
+  // Sizes are read outside quoted engraving text ("engrave 'BIG 44'" is not a size request).
+  const unquoted = text.replace(/["'][^"']{1,40}["']/g, " ");
+  for (const [pattern, size] of SIZE_TERMS) {
+    if (pattern.test(unquoted)) {
+      patch.caseSize = size;
+      break;
+    }
+  }
 
   if (engraving) patch.engraving = engraving;
   for (const [pattern, preset] of CAMERA_TERMS) {

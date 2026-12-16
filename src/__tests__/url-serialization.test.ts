@@ -3,7 +3,9 @@ import {
   BEZEL_STYLES,
   CAMERA_PRESETS,
   CASE_MATERIALS,
+  CASE_SIZES,
   DIAL_COLORS,
+  DIAL_FINISHES,
   HAND_FINISHES,
   LANGS,
   STRAP_MATERIALS,
@@ -30,6 +32,8 @@ describe("URL serialization", () => {
               const config: WatchConfig = {
                 ...DEFAULT_WATCH_CONFIG,
                 caseMaterial,
+                caseSize: CASE_SIZES[count % CASE_SIZES.length]!,
+                dialFinish: DIAL_FINISHES[count % DIAL_FINISHES.length]!,
                 bezelStyle,
                 dialColor,
                 strapMaterial,
@@ -40,7 +44,7 @@ describe("URL serialization", () => {
               expect(roundTrip(config)).toEqual(config);
               count++;
             }
-    expect(count).toBe(5 * 3 * 5 * 4 * 3);
+    expect(count).toBe(CASE_MATERIALS.length * BEZEL_STYLES.length * DIAL_COLORS.length * STRAP_MATERIALS.length * HAND_FINISHES.length);
   });
 
   it.each(["", "A", "FOR ADAM 2026", "  leading space", "trailing  ", "0123456789ABCDEF"])(
@@ -56,7 +60,7 @@ describe("URL serialization", () => {
     const a = encodeConfigToSearchParams(config);
     const b = encodeConfigToSearchParams({ ...config });
     expect(a).toBe(b);
-    expect(a).toBe("case=platinum&bezel=tachymeter-ceramic&dial=obsidian-black&strap=alligator-black&hands=rhodium&engr=A+B&cam=hero&lang=en");
+    expect(a).toBe("case=platinum&size=41mm&bezel=tachymeter-ceramic&dial=obsidian-black&finish=sunburst&strap=alligator-black&hands=rhodium&engr=A+B&cam=hero&lang=en");
   });
 
   it("refuses to encode an invalid config", () => {
