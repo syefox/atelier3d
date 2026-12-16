@@ -14,6 +14,7 @@ import { DIRECTION, t } from "@/lib/i18n";
 import { useViewportTier } from "@/lib/use-viewport-tier";
 import type { SceneInsets } from "./canvas/WatchScene";
 import { TelemetryBadge } from "./TelemetryBadge";
+import { AiCommandBar } from "./ui/AiCommandBar";
 import { CameraPresetBar } from "./ui/CameraPresetBar";
 import { LanguageToggle } from "./ui/LanguageToggle";
 import { StudioPanel } from "./ui/StudioPanel";
@@ -36,11 +37,9 @@ const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayout
 
 export interface ConfiguratorProps {
   initialConfig: WatchConfig;
-  /** Optional slot rendered bottom-center (Phase 2 AI command bar). */
-  renderCommandBar?: (api: { config: WatchConfig; apply: (patch: WatchConfigPatch) => void }) => React.ReactNode;
 }
 
-export function Configurator({ initialConfig, renderCommandBar }: ConfiguratorProps) {
+export function Configurator({ initialConfig }: ConfiguratorProps) {
   const [config, setConfig] = useState<WatchConfig>(initialConfig);
   const [presetNonce, setPresetNonce] = useState(0);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -138,10 +137,10 @@ export function Configurator({ initialConfig, renderCommandBar }: ConfiguratorPr
         <div className="flex-1" />
 
         <div className="flex flex-col items-center gap-3 px-4 pb-4 md:pb-6">
-          {renderCommandBar?.({ config, apply })}
+          <AiCommandBar config={config} onApply={apply} dict={dict} />
         </div>
 
-        <div className="absolute start-4 top-36 md:start-6 md:top-auto md:bottom-6">
+        <div className="absolute start-4 top-36 md:start-6 md:top-28">
           <TelemetryBadge open={telemetryOpen} onToggle={() => setTelemetryOpen((v) => !v)} dict={dict} />
         </div>
       </div>

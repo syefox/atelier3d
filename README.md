@@ -98,6 +98,26 @@ Copy `.env.example` to `.env.local`. With no key, the copilot uses the offline b
 | `LLM_BASE_URL` | Any OpenAI-compatible endpoint, for example local Ollama `http://localhost:11434/v1` (no key needed) |
 | `LLM_MODEL` | Model name (default `gpt-4o-mini`, or for example `llama3.1` on Ollama) |
 
+## AI copilot API
+
+`POST /api/configure`
+
+```jsonc
+// request
+{ "prompt": "18k rose gold case with emerald dial and black alligator strap under $6,500",
+  "currentConfig": { "caseMaterial": "brushed-steel", "bezelStyle": "tachymeter-ceramic", "...": "..." } }
+
+// response 200
+{ "patch": { "caseMaterial": "18k-rose-gold", "bezelStyle": "smooth-polished", "dialColor": "emerald-green" },
+  "explanation": "Set case to 18k Rose Gold, dial to Emerald Green and strap to Black Alligator. To fit your budget I also changed bezel → Smooth Polished. Total $6,250, within your $6,500 budget.",
+  "matchedBudget": true,
+  "total": 6250, "budget": 6500, "lang": "en", "source": "rules" }
+```
+
+The pipeline is prompt → LLM (strict JSON schema) **or** the offline rule parser → `WatchConfigPatchSchema` validation → deterministic `enforceBudget` (keys you asked for are locked, and the fewest other fields are downgraded) → a diff against `currentConfig`. The explanation is returned in the prompt's language. Invalid bodies get a 400 with Zod issues, and bodies over 8 KB get a 413. The client validates the patch again before applying it.
+
+Arabic works offline too. `خلي الساعة ذهب وردي ومينا أخضر وبحد أقصى 6500 دولار` gives rose gold, an emerald dial and a strap swap to stay under $6,500, with the explanation in Arabic.
+
 ## URL format
 
 ```
@@ -116,6 +136,9 @@ Measured with the built-in telemetry HUD (click the FPS pill in the corner). Fil
 | Desktop · _e.g. RTX 3060 PC_ | Edge | 1.0 | Desktop | _…_ | _…_ | _…_ | _…_ |
 | Mobile · _e.g. iPhone 14_ | Safari | 2.0 | Mobile | _…_ | _…_ | _…_ | _…_ |
 | Mobile · _e.g. Pixel 7_ | Chrome | 2.0 | Mobile | _…_ | _…_ | _…_ | _…_ |
+| Reference · headless Chrome, SwiftShader (CPU, no GPU), 1440×900 | Chrome | 1.0 | Desktop | 2 (CPU raster) | 130 | 76,863 | 603 |
+
+The reference row was measured in CI-like conditions with no GPU. Its FPS is meaningless, but draw calls and triangles are representative of the desktop path (main pass + transmission + contact shadows + post-processing).
 
 Production build size: route `/` ≈ 388 kB first-load JS. The R3F scene is split into its own lazy chunk (`next/dynamic`, `ssr: false`).
 
