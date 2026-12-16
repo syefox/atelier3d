@@ -3,9 +3,20 @@
 import { createContext, useContext } from "react";
 import * as THREE from "three";
 import type { WatchConfig } from "@/lib/config-schema";
-import { CASE_PBR, CERAMIC_INSERT_PBR, DIAL_PBR, FLUTED_GOLD_PBR, HAND_PBR, INDEX_PBR, STRAP_PBR } from "@/lib/materials";
+import { useEffect, useMemo } from "react";
+import {
+  CASE_PBR,
+  CERAMIC_INSERT_PBR,
+  DIAL_FINISH_TUNING,
+  DIAL_PBR,
+  FLUTED_GOLD_PBR,
+  HAND_PBR,
+  INDEX_PBR,
+  STRAP_PBR,
+} from "@/lib/materials";
 import {
   createBrushedMetalMaps,
+  createClousDeParisNormal,
   createDialPrintTexture,
   createGuillocheNormal,
   createLeatherMaps,
@@ -33,6 +44,7 @@ export interface WatchMaterialSet {
   strap: THREE.MeshPhysicalMaterial;
   crystal: THREE.MeshPhysicalMaterial;
   engraved: THREE.MeshStandardMaterial;
+  diamond: THREE.MeshPhysicalMaterial;
   textures: {
     tachymeter: THREE.Texture;
     minuteTrack: THREE.Texture;
@@ -55,6 +67,7 @@ function createMaterialSet(config: WatchConfig, tier: ViewportTier) {
   const leather = createLeatherMaps(tier === "mobile" ? 128 : 256, tier === "mobile" ? 256 : 512);
   leather.normal.repeat.set(1, 1);
   const sunburst = createSunburstNormal(512);
+  const clous = createClousDeParisNormal(512);
   const guilloche = createGuillocheNormal(256);
   const tachymeter = createTachymeterTexture(tier === "mobile" ? 512 : 1024);
   const minuteTrack = createMinuteTrackTexture(tier === "mobile" ? 512 : 1024);
@@ -111,6 +124,7 @@ function createMaterialSet(config: WatchConfig, tier: ViewportTier) {
             transparent: true,
             depthWrite: false,
           }),
+    diamond: createGemMaterial("#ffffff", tier),
     engraved: new THREE.MeshStandardMaterial({
       color: "#1d1d1f",
       metalness: 0.6,
@@ -121,7 +135,7 @@ function createMaterialSet(config: WatchConfig, tier: ViewportTier) {
       polygonOffsetFactor: -2,
     }),
   };
-  const textures = { brushed, leather, sunburst, guilloche, tachymeter, minuteTrack, dialPrint };
+  const textures = { brushed, leather, sunburst, clous, guilloche, tachymeter, minuteTrack, dialPrint };
   return { materials, textures };
 }
 
@@ -139,8 +153,21 @@ export function WatchMaterialsProvider({
   const { materials } = bundle;
 
   const dialTarget = DIAL_PBR[config.dialColor];
+  const dialFinishTarget = useMemo(() => {
+    const tune = DIAL_FINISH_TUNING[config.dialFinish];
+    return {
+      ...dialTarget,
+      normalScale: dialTarget.normalScale * tune.normalScale,
+      roughness: Math.min(1, dialTarget.roughness * tune.roughness),
+      clearcoat: Math.min(1, dialTarget.clearcoat * tune.clearcoat),
+    };
+  }, [dialTarget, config.dialFinish]);
+  useEffect(() => {
+    // Both maps exist from the start, so swapping keeps the same shader program.
+    materials.dial.normalMap = config.dialFinish === "clous-de-paris" ? bundle.textures.clous : bundle.textures.sunburst;
+  }, [config.dialFinish, materials.dial, bundle.textures]);
   useDampedMaterial(materials.caseMetal, CASE_PBR[config.caseMaterial]);
-  useDampedMaterial(materials.dial, dialTarget);
+  useDampedMaterial(materials.dial, dialFinishTarget);
   useDampedMaterial(materials.subdial, subdialTargetCache(config.dialColor));
   useDampedColor(materials.print.color, dialTarget.print);
   useDampedMaterial(materials.hands, HAND_PBR[config.handFinish]);
@@ -171,4 +198,46 @@ function subdialTargetCache(color: WatchConfig["dialColor"]) {
     subdialTargets.set(color, t);
   }
   return t;
+}
+
+/**
+ * Gem material. Desktop: physical transmission with sapphire/diamond IOR and dispersion.
+ * Mobile: no transmission pass; a highly specular, iridescent dielectric that still sparkles
+ * under the Lightformer environment.
+ */
+export function createGemMaterial(color: string, tier: ViewportTier, ior = 2.42, transmission = true): THREE.MeshPhysicalMaterial {
+  const base: THREE.MeshPhysicalMaterialParameters = {
+    color,
+    metalness: 0,
+    roughness: 0,
+    ior,
+    specularIntensity: 1,
+    envMapIntensity: 2.2,
+    iridescence: 0.35,
+    iridescenceIOR: 1.6,
+    flatShading: true,
+  };
+  if (tier === "desktop" && transmission) {
+    return new THREE.MeshPhysicalMaterial({
+      ...base,
+      transmission: 1,
+      thickness: 0.6,
+      dispersion: 4,
+      attenuationColor: new THREE.Color(color),
+      attenuationDistance: 0.8,
+    });
+  }
+  // Non-transmissive brilliance: a near-mirror dielectric/metal blend makes each flat facet
+  // flash the studio softboxes, and iridescence adds coloured "fire".
+  return new THREE.MeshPhysicalMaterial({
+    ...base,
+    metalness: 1,
+    roughness: 0.02,
+    emissive: new THREE.Color("#3a4252"),
+    emissiveIntensity: 0.55,
+    clearcoat: 1,
+    clearcoatRoughness: 0,
+    iridescence: 0.75,
+    envMapIntensity: 3.6,
+  });
 }

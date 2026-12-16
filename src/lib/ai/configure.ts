@@ -7,6 +7,7 @@ import { parsePrompt } from "./rule-parser";
 
 export const ConfigureRequestSchema = z
   .object({
+    product: z.literal("watch").optional(),
     prompt: z.string().trim().min(1, "prompt is required").max(500, "prompt is limited to 500 characters"),
     currentConfig: WatchConfigSchema,
   })

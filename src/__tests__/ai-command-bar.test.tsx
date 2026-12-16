@@ -3,6 +3,9 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { AiCommandBar, EXAMPLE_PROMPTS } from "@/components/ui/AiCommandBar";
 import { DEFAULT_WATCH_CONFIG } from "@/lib/config-schema";
 import { t } from "@/lib/i18n";
+import { RING_EXAMPLE_PROMPTS } from "@/components/RingConfigurator";
+import { DEFAULT_RING_CONFIG, RingConfigPatchSchema, type RingConfig, type RingConfigPatch } from "@/lib/ring-schema";
+import { rt } from "@/lib/ring-i18n";
 
 const okResponse = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
 
@@ -56,5 +59,29 @@ describe("AiCommandBar", () => {
     expect(screen.getByRole("button", { name: t("en").ai.thinking })).toBeInTheDocument();
     resolve(okResponse({ patch: {}, explanation: "ok", matchedBudget: true, budget: null, lang: "en", source: "rules" }));
     await waitFor(() => expect(screen.getByTestId("ai-input")).not.toBeDisabled());
+  });
+
+  it("targets the ring product and validates against the ring schema", async () => {
+    expect(RING_EXAMPLE_PROMPTS.filter((p) => p.lang === "en")).toHaveLength(2);
+    expect(RING_EXAMPLE_PROMPTS.filter((p) => p.lang === "ar")).toHaveLength(2);
+    const fetchImpl = vi.fn(async () =>
+      okResponse({ patch: { stone: "sapphire", shape: "oval" }, explanation: "Set center stone", matchedBudget: true, budget: 12000, lang: "en", source: "rules" }),
+    );
+    const onApply = vi.fn();
+    render(
+      <AiCommandBar<RingConfig, RingConfigPatch>
+        config={{ ...DEFAULT_RING_CONFIG }}
+        onApply={onApply}
+        dict={rt("en")}
+        product="ring"
+        examples={RING_EXAMPLE_PROMPTS}
+        patchSchema={RingConfigPatchSchema}
+        fetchImpl={fetchImpl as unknown as typeof fetch}
+      />,
+    );
+    fireEvent.click(screen.getByText(RING_EXAMPLE_PROMPTS[0].text));
+    await waitFor(() => expect(onApply).toHaveBeenCalledWith({ stone: "sapphire", shape: "oval" }));
+    const [, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+    expect(JSON.parse(String(init.body))).toEqual({ product: "ring", prompt: RING_EXAMPLE_PROMPTS[0].text, currentConfig: DEFAULT_RING_CONFIG });
   });
 });

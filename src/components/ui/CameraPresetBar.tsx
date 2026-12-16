@@ -1,22 +1,24 @@
 "use client";
 
 import { Camera } from "lucide-react";
-import { CAMERA_PRESETS, type CameraPreset } from "@/lib/config-schema";
-import type { Dictionary } from "@/lib/i18n";
 
-export function CameraPresetBar({
+export function CameraPresetBar<P extends string>({
   value,
+  presets,
+  labels,
+  label,
   onSelect,
-  dict,
 }: {
-  value: CameraPreset;
-  onSelect: (preset: CameraPreset) => void;
-  dict: Dictionary;
+  value: P;
+  presets: readonly P[];
+  labels: Record<P, string>;
+  label: string;
+  onSelect: (preset: P) => void;
 }) {
   return (
-    <div role="radiogroup" aria-label={dict.camera} className="glass pointer-events-auto flex items-center gap-1 rounded-full p-1">
+    <div role="radiogroup" aria-label={label} className="glass pointer-events-auto flex items-center gap-1 rounded-full p-1">
       <Camera className="mx-2 hidden h-3.5 w-3.5 text-champagne-200/60 sm:block" aria-hidden />
-      {CAMERA_PRESETS.map((preset) => {
+      {presets.map((preset) => {
         const active = preset === value;
         return (
           <button
@@ -30,7 +32,7 @@ export function CameraPresetBar({
               active ? "bg-champagne-300 text-ink-950" : "text-champagne-100/70 hover:text-champagne-50"
             }`}
           >
-            {dict.options.cameraPreset[preset]}
+            {labels[preset]}
           </button>
         );
       })}

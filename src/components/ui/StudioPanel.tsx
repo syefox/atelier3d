@@ -5,7 +5,9 @@ import { ChevronDown, ChevronUp, Disc3, Gem, Link2, Palette, PenLine, Share2, Wa
 import {
   BEZEL_STYLES,
   CASE_MATERIALS,
+  CASE_SIZES,
   DIAL_COLORS,
+  DIAL_FINISHES,
   HAND_FINISHES,
   PRICE_TABLE,
   STRAP_MATERIALS,
@@ -131,14 +133,25 @@ export const StudioPanel = forwardRef<HTMLElement, StudioPanelProps>(function St
             className="min-h-0 flex-1 space-y-6 overflow-y-auto px-5 py-3 scrollbar-thin"
           >
             {tab === "case" && (
-              <OptionGrid
-                name="caseMaterial"
-                legend={dict.sections.caseMaterial}
-                items={items("caseMaterial", CASE_MATERIALS, o.caseMaterial, SWATCHES.caseMaterial)}
-                selected={config.caseMaterial}
-                onSelect={(v) => onChange({ caseMaterial: v })}
-                {...common}
-              />
+              <>
+                <OptionGrid
+                  name="caseMaterial"
+                  legend={dict.sections.caseMaterial}
+                  items={items("caseMaterial", CASE_MATERIALS, o.caseMaterial, SWATCHES.caseMaterial)}
+                  selected={config.caseMaterial}
+                  onSelect={(v) => onChange({ caseMaterial: v })}
+                  {...common}
+                />
+                <OptionGrid
+                  name="caseSize"
+                  legend={dict.sections.caseSize}
+                  items={items("caseSize", CASE_SIZES, o.caseSize, SWATCHES.caseSize)}
+                  selected={config.caseSize}
+                  onSelect={(v) => onChange({ caseSize: v })}
+                  compact
+                  {...common}
+                />
+              </>
             )}
             {tab === "bezel" && (
               <OptionGrid
@@ -158,6 +171,14 @@ export const StudioPanel = forwardRef<HTMLElement, StudioPanelProps>(function St
                   items={items("dialColor", DIAL_COLORS, o.dialColor, SWATCHES.dialColor)}
                   selected={config.dialColor}
                   onSelect={(v) => onChange({ dialColor: v })}
+                  {...common}
+                />
+                <OptionGrid
+                  name="dialFinish"
+                  legend={dict.sections.dialFinish}
+                  items={items("dialFinish", DIAL_FINISHES, o.dialFinish, SWATCHES.dialFinish)}
+                  selected={config.dialFinish}
+                  onSelect={(v) => onChange({ dialFinish: v })}
                   {...common}
                 />
                 <OptionGrid

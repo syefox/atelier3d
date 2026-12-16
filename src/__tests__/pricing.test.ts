@@ -21,7 +21,7 @@ describe("calculatePrice", () => {
     expect(price.base).toBe(BASE_PRICE_USD);
     // steel 0 + tachymeter 650 + black dial 0 + black alligator 450 + rhodium 0
     expect(price.total).toBe(2950 + 650 + 450);
-    expect(price.options.map((o) => o.key)).toEqual(["caseMaterial", "bezelStyle", "dialColor", "strapMaterial", "handFinish"]);
+    expect(price.options.map((o) => o.key)).toEqual(["caseMaterial", "caseSize", "bezelStyle", "dialColor", "dialFinish", "strapMaterial", "handFinish"]);
   });
 
   it.each([
@@ -32,6 +32,12 @@ describe("calculatePrice", () => {
     [{ caseMaterial: "18k-yellow-gold", bezelStyle: "fluted-gold", dialColor: "champagne-silver", strapMaterial: "alligator-espresso", handFinish: "gold-plated" }, 2950 + 2400 + 1200 + 220 + 450 + 280],
   ] as const)("prices %o at $%i", (patch, expected) => {
     expect(calculatePrice(cfg(patch)).total).toBe(expected);
+  });
+
+  it("prices the new options", () => {
+    expect(calculatePrice(cfg({ caseSize: "38mm" })).total).toBe(calculatePrice(cfg({})).total - 150);
+    expect(calculatePrice(cfg({ caseSize: "44mm", dialFinish: "grand-feu-enamel" })).total).toBe(calculatePrice(cfg({})).total + 250 + 600);
+    expect(calculatePrice(cfg({ caseMaterial: "black-ceramic", bezelStyle: "gem-set" })).total).toBe(2950 + 1100 + 4500 + 450);
   });
 
   it("adds the engraving line only when engraving is non-blank", () => {

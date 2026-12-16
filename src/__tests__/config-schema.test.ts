@@ -17,8 +17,10 @@ describe("WatchConfigSchema", () => {
   it("accepts a fully specified valid configuration", () => {
     const config = {
       caseMaterial: "platinum",
+      caseSize: "44mm",
       bezelStyle: "fluted-gold",
       dialColor: "midnight-blue",
+      dialFinish: "clous-de-paris",
       strapMaterial: "oyster-metal",
       handFinish: "blued-steel",
       engraving: "Happy 40th",

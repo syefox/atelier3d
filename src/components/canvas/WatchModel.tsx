@@ -13,7 +13,9 @@ import {
   SUBDIAL_CENTERS,
   SUBDIAL_DEPTH,
   SUBDIAL_RADIUS,
+  computeBezelGemMatrices,
   computeBraceletLayout,
+  createBrilliantGeometry,
   computeIndexLayout,
   computeLugMatrices,
   createBezelGeometry,
@@ -37,7 +39,7 @@ import {
   latheZ,
   strapFrameAt,
 } from "@/lib/watch-geometry";
-import { isLeather } from "@/lib/materials";
+import { CASE_SCALE, isLeather } from "@/lib/materials";
 import { dampFactor, useDisposable } from "./hooks";
 import { WatchMaterialsProvider, useWatchMaterials } from "./WatchMaterials";
 
@@ -159,8 +161,10 @@ export function WatchCase({ engraving, chrono }: { engraving: string; chrono: Re
 
 export function WatchBezel({ style }: { style: BezelStyle }) {
   const m = useWatchMaterials();
+  const gemMatrices = useMemo(() => computeBezelGemMatrices(), []);
   const geo = useDisposable(
     () => ({
+      gem: createBrilliantGeometry(12),
       smooth: createBezelGeometry(),
       fluted: createFlutedBezelGeometry(),
       insert: createRing(0.862, 0.99, 0.2815, 128),
@@ -200,6 +204,7 @@ export function WatchBezel({ style }: { style: BezelStyle }) {
     <group>
       <mesh geometry={geo.smooth} material={m.caseMetal} visible={style !== "fluted-gold"} />
       <mesh geometry={geo.fluted} material={m.flutedGold} visible={style === "fluted-gold"} />
+      {style === "gem-set" && <Instances geometry={geo.gem} material={m.diamond} matrices={gemMatrices} />}
       <group ref={insertGroup} scale={[1, 1, showInsert ? 1 : 0.0001]}>
         <mesh geometry={geo.insert} material={insertMaterial} />
         <mesh geometry={geo.insert} material={scaleMaterial} position={[0, 0, 0.0005]} />
@@ -451,9 +456,17 @@ export interface WatchModelProps {
 
 export function WatchModel({ config, tier }: WatchModelProps) {
   const chrono = useRef<ChronoState>({ running: false, elapsed: 0 });
+  const sized = useRef<THREE.Group>(null);
+  const targetScale = CASE_SCALE[config.caseSize];
+  useFrame((_, dt) => {
+    const g = sized.current;
+    if (!g || Math.abs(g.scale.x - targetScale) < 1e-4) return;
+    const s = g.scale.x + (targetScale - g.scale.x) * dampFactor(6, dt);
+    g.scale.setScalar(s);
+  });
   return (
     <WatchMaterialsProvider config={config} tier={tier}>
-      <group>
+      <group ref={sized} scale={targetScale}>
         <WatchCase engraving={config.engraving} chrono={chrono} />
         <WatchBezel style={config.bezelStyle} />
         <WatchDial tier={tier} />
